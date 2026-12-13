@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhishCheck: spot phishing before it spots you</title>
+<meta name="claude:search" content="Interactive phishing detection and awareness site. Paste a link or a suspicious message to get a risk verdict with plain-language explanations of each warning sign, take a spot-the-phish quiz, and read what to do if you clicked. Runs fully in the browser. Similar to a URL scanner plus a cyber safety training course.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#EDF2F7;--sf:#fff;--ink:#13233B;--mute:#51627A;--line:#CBD5E1;--ac:#0A5FD0;--acink:#fff;--ok:#1F7A4D;--warn:#9A5B00;--bad:#C0302A;--tint:#E3ECF8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0E1726;--sf:#16233A;--ink:#E6EDF7;--mute:#9DB0C9;--line:#2B3C58;--ac:#6AA7FF;--acink:#0E1726;--ok:#4CC38A;--warn:#F0B040;--bad:#FF6B63;--tint:#1B2C48}}
+:root[data-theme="dark"]{--bg:#0E1726;--sf:#16233A;--ink:#E6EDF7;--mute:#9DB0C9;--line:#2B3C58;--ac:#6AA7FF;--acink:#0E1726;--ok:#4CC38A;--warn:#F0B040;--bad:#FF6B63;--tint:#1B2C48}
+html{color-scheme:light dark}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+.logo{font-weight:800;font-size:20px}
+h1{font-size:clamp(30px,6vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800;letter-spacing:-.02em;max-width:16em}
+.lead{color:var(--mute);max-width:36em;margin:0 0 26px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--sf);color:var(--ink);padding:9px 14px;border-radius:8px;cursor:pointer}
+nav button[aria-selected="true"],.btn.pri{background:var(--ac);color:var(--acink);border-color:var(--ac)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.panel{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:20px}
+.panel[hidden]{display:none}
+label{font-weight:600;display:block;margin-bottom:6px}
+input[type=text],textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px}
+textarea{min-height:130px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.try{color:var(--mute);font-size:14px}
+.try button{font:inherit;font-size:14px;background:none;border:0;border-bottom:1px dashed var(--mute);color:var(--ink);cursor:pointer;padding:0;margin-left:8px}
+.anat{font:600 17px/1.7 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;margin:16px 0 4px}
+.anat span{padding:2px 1px}
+.anat .d{background:var(--ac);color:var(--acink);border-radius:4px;padding:2px 6px}
+.anat .s{text-decoration:underline wavy var(--warn);text-underline-offset:5px}
+.anat .p,.anat .r{color:var(--mute)}
+.cap{font-size:14px;color:var(--mute);margin:0 0 14px}
+.verdict{border-left:6px solid var(--line);padding:6px 0 6px 14px;margin:14px 0}
+.verdict h3{margin:6px 0 2px;font-size:22px}.verdict p{margin:0;color:var(--mute)}
+.verdict.ok{border-color:var(--ok)}.verdict.ok h3{color:var(--ok)}
+.verdict.warn{border-color:var(--warn)}.verdict.warn h3{color:var(--warn)}
+.verdict.bad{border-color:var(--bad)}.verdict.bad h3{color:var(--bad)}
+.meter{height:8px;background:var(--tint);border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:currentColor;transition:width .4s}
+.ok .meter{color:var(--ok)}.warn .meter{color:var(--warn)}.bad .meter{color:var(--bad)}
+details{border:1px solid var(--line);border-radius:8px;margin-top:8px;background:var(--bg)}
+summary{cursor:pointer;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;font-weight:600}
+summary span{font-weight:400;font-size:13px;color:var(--mute);white-space:nowrap}
+details p{margin:0;padding:0 12px 12px;color:var(--mute)}
+.w3{border-left:5px solid var(--bad)}.w2{border-left:5px solid var(--warn)}.w1{border-left:5px solid var(--mute)}
+.q{font-size:18px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:16px;margin:10px 0;white-space:pre-wrap}
+.fb{margin-top:12px;padding:12px;border-radius:8px;background:var(--tint)}
+.fb[hidden]{display:none}
+.score{color:var(--mute);font-size:14px}
+h2{font-size:24px;margin:0 0 6px}
+.note{margin-top:34px;color:var(--mute);font-size:14px}
+.sos{border-left:5px solid var(--ac);background:var(--tint);padding:12px 14px;border-radius:8px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">PhishCheck</div><button class="btn" id="theme" aria-label="Toggle dark mode">Switch theme</button></header>
+<h1>Paste a link. See what a scammer hopes you won’t.</h1>
+<p class="lead">Check a link or message for phishing signs, and learn what each sign means. Everything runs in your browser, so nothing you paste is sent anywhere.</p>
+
+<nav role="tablist" aria-label="Tools">
+<button role="tab" aria-selected="true" data-t="url">Check a link</button>
+<button role="tab" aria-selected="false" data-t="msg">Check a message</button>
+<button role="tab" aria-selected="false" data-t="quiz">Spot the phish</button>
+<button role="tab" aria-selected="false" data-t="learn">Stay safe</button>
+</nav>
+
+<section class="panel" id="url">
+<label for="u">Link to check</label>
+<input type="text" id="u" placeholder="https://paypal.com.account-verify.co/signin" autocomplete="off" spellcheck="false">
+<div class="row"><button class="btn pri" id="ugo">Check link</button>
+<span class="try">Try:
+<button data-ex="https://paypal.com.account-verify.co/signin">fake PayPal</button>
+<button data-ex="http://192.168.4.7/sbi/login.php?verify=1">IP address</button>
+<button data-ex="https://www.amazon.in/gp/help">real Amazon</button></span></div>
+<div id="uout" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="msg" hidden>
+<label for="m">Paste the email, SMS or chat message</label>
+<textarea id="m" placeholder="Dear customer, your account will be blocked today. Verify your KYC now: http://bit.ly/x1"></textarea>
+<div class="row"><button class="btn pri" id="mgo">Check message</button>
+<span class="try">Try: <button data-mex="1">bank KYC scam</button><button data-mex="2">prize scam</button></span></div>
+<div id="mout" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="quiz" hidden>
+<h2>Spot the phish</h2>
+<p class="cap">Read each one, then decide: phishing or legitimate?</p>
+<div id="qbox"></div>
+</section>
+
+<section class="panel" id="learn" hidden>
+<h2>Stay safe</h2>
+<p class="cap">Tap a topic to open it.</p>
+<details><summary>What is phishing?</summary><p>Phishing is a trick where someone pretends to be a bank, a delivery company, your boss or a government office to make you hand over passwords, OTPs, card details or money. It arrives by email, SMS, WhatsApp, calls or fake websites.</p></details>
+<details><summary>How to read a link in 5 seconds</summary><p>Find the first single “/” in the link. The words just before it, ending in the last dot-separated pair (like “example.com”), are who really owns the site. Everything to the left of that is just a prefix anyone can invent. “paypal.com.account-verify.co” belongs to account-verify.co, not PayPal.</p></details>
+<details><summary>Why urgency and fear are red flags</summary><p>Scammers want you to act before you think. “Account blocked today” or “pay within 2 hours” are pressure tactics. Real institutions give notice through several channels and never demand secrets under a deadline.</p></details>
+<details><summary>What no real company will ask</summary><p>Your OTP, UPI PIN, card PIN, CVV or full password. An OTP exists to prove it’s you. If someone asks you to read it out, they are the one trying to be you.</p></details>
+<details><summary>Safer habits</summary><p>Open the official app or type the website yourself instead of tapping links. Turn on two-step verification. Use a password manager, which won’t autofill on fake domains. Keep your phone and apps updated.</p></details>
+<details><summary>If you already clicked or paid</summary><p>Don’t panic, act fast. Change the password of anything you entered, and anywhere you reuse it. Call your bank to freeze cards or block UPI. Turn on two-step verification. Take screenshots and report it.</p>
+<p><b>In India:</b> call 1930 (national cyber fraud helpline) quickly after a money loss, and file a report at cybercrime.gov.in.</p></details>
+<div class="sos"><b>Rule of thumb:</b> if a message makes you feel rushed, scared or lucky, stop and verify through a channel you trust.</div>
+</section>
+
+<p class="note">These checks use rules of thumb. They can miss new scams and can flag harmless links, so treat the result as a prompt to verify, not a final answer.</p>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SW={3:'High risk',2:'Medium',1:'Minor'};
+
+/* theme + tabs */
+$('#theme').onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme;const dark=matchMedia('(prefers-color-scheme:dark)').matches;const cur=r.dataset.theme||(dark?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.setAttribute('aria-selected',x===b));['url','msg','quiz','learn'].forEach(id=>$('#'+id).hidden=id!==b.dataset.t)});
+
+/* rendering */
+function render(el,flags,extra){
+ const sc=flags.reduce((a,f)=>a+f.w,0);
+ const v=sc===0?['ok','No red flags found','That doesn’t prove it’s safe. Only these checks ran.']:sc<=2?['warn','Be careful','A few things look off. Verify through the official app or site before acting.']:sc<=4?['bad','Suspicious','Several warning signs. Don’t click, reply or pay.']:['bad','Very likely phishing','Many classic phishing signs. Don’t interact, and report it.'];
+ el.innerHTML=`<div class="verdict ${v[0]}"><div class="meter"><i style="width:${Math.min(100,Math.max(sc?8:0,sc*13))}%"></i></div><h3>${v[1]}</h3><p>${v[2]}</p></div>${extra||''}`+
+ (flags.length?`<p class="cap">Tap a warning to see what it means:</p>`:'')+
+ flags.map(f=>`<details class="w${f.w}"><summary>${f.t}<span>${SW[f.w]}</span></summary><p>${f.d}</p></details>`).join('');
+}
+
+/* URL analysis */
+const BR={paypal:['paypal'],google:['google'],amazon:['amazon'],microsoft:['microsoft','live','office'],apple:['apple','icloud'],netflix:['netflix'],facebook:['facebook','fb'],instagram:['instagram'],whatsapp:['whatsapp'],sbi:['sbi','onlinesbi'],hdfc:['hdfcbank'],icici:['icicibank'],paytm:['paytm'],phonepe:['phonepe'],flipkart:['flipkart'],irctc:['irctc'],incometax:['incometax']};
+const BADTLD=['zip','xyz','top','tk','click','work','gq','ml','cf','ga','support','live','country','icu','buzz','rest','cam'];
+const SHORT=['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rb.gy','shorturl.at','ow.ly'];
+const KW=/(login|signin|verify|secure|account|update|confirm|banking|password|wallet|suspend|kyc|otp|refund|unlock)/i;
+function analyzeURL(raw){
+ raw=raw.trim();if(!raw)return null;
+ const had=/^[a-z][a-z0-9+.-]*:\/\//i.test(raw);let u;
+ try{u=new URL(had?raw:'https://'+raw)}catch(e){return{err:1}}
+ const host=u.hostname.toLowerCase(),L=host.split('.');
+ const ip=/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.includes(':');
+ let n=2;if(L.length>2&&L[L.length-1].length===2&&['co','com','org','net','gov','ac','edu','nic'].includes(L[L.length-2]))n=3;
+ const reg=ip?host:L.slice(-n).join('.'),sld=ip?host:(L[L.length-n]||''),sub=ip?'':L.slice(0,-n).join('.');
+ const tld=L[L.length-1],pq=(u.pathname+u.search).toLowerCase(),F=[];
+ if(had&&u.protocol==='http:')F.push({w:2,t:'Not using HTTPS',d:'The link starts with http://, so the connection isn’t encrypted. Most real login pages use https://. A padlock alone doesn’t prove a site is honest, but a missing one on a login page is a warning.'});
+ if(ip)F.push({w:3,t:'Address is a number, not a name',d:'Real companies use names like amazon.in. A raw IP address usually means a throwaway server set up by a scammer.'});
+ if(raw.includes('@'))F.push({w:3,t:'Contains an “@” symbol',d:'Browsers ignore everything before “@”, so scammers write something that looks trusted first and hide the real destination after it.'});
+ if(host.includes('xn--'))F.push({w:3,t:'Look-alike characters (punycode)',d:'The domain uses non-English letters that look like English ones, such as a Cyrillic “а” standing in for “a”. It can imitate a brand perfectly to the eye.'});
+ if(!ip&&L.length-n>=3)F.push({w:2,t:'Too many subdomains',d:`“${esc(sub)}” is a long chain of prefixes. Scammers stuff in trusted words to push the real domain out of view. Only the part ending in “${esc(reg)}” matters.`});
+ if(!ip&&BADTLD.includes(tld))F.push({w:2,t:`Unusual ending “.${esc(tld)}”`,d:'Some endings are cheap or free to register, so they’re heavily used for scam sites. It’s not proof on its own, but it adds up.'});
+ if(SHORT.includes(host))F.push({w:2,t:'Shortened link',d:'Short links hide the real destination. Use a link expander or avoid tapping it when the sender is unexpected.'});
+ if(u.port&&!['80','443'].includes(u.port))F.push({w:2,t:`Unusual port :${esc(u.port)}`,d:'Normal websites don’t need a custom port number in the link. It often points to a hastily built server.'});
+ if(raw.length>90)F.push({w:1,t:'Very long link',d:'Long links can bury the suspicious part, or carry tracking codes that identify you.'});
+ if((host.match(/-/g)||[]).length>=2)F.push({w:1,t:'Several hyphens in the domain',d:'Names like “secure-login-update-bank” are typical of fake domains. Real brands tend to use short, simple names.'});
+ if(KW.test(sub+' '+sld+' '+pq))F.push({w:1,t:'Pushy keywords (login, verify, update…)',d:'Words that nudge you to sign in or confirm details are normal on real sites too, but phishing pages lean on them heavily.'});
+ const norm=s=>s.replace(/0/g,'o').replace(/1/g,'l').replace(/3/g,'e').replace(/5/g,'s').replace(/rn/g,'m').replace(/vv/g,'w');
+ if(!ip)for(const b in BR){
+  if(BR[b].includes(sld))continue;
+  const inHost=(sub+'.'+sld).includes(b),inPath=pq.includes(b),look=!inHost&&norm(sld).includes(b);
+  if(look){F.push({w:3,t:`Look-alike spelling of “${b}”`,d:`“${esc(sld)}” swaps characters (like 0 for o or rn for m) to resemble “${b}” at a glance. The real brand’s domain is spelled normally.`});break}
+  if(inHost||inPath){F.push({w:3,t:`Uses the name “${b}” but isn’t ${b}`,d:`The brand appears in the link, but the real owner is <b>${esc(reg)}</b>. Anyone can put a famous name before or after their own domain.`});break}
+ }
+ const path=u.pathname+u.search;
+ const anat=`<div class="anat"><span class="p">${had?esc(u.protocol)+'//':'https://'}</span>${sub?`<span class="s">${esc(sub)}.</span>`:''}<span class="d">${esc(reg)}</span><span class="r">${esc(path.length>60?path.slice(0,60)+'…':path)}</span></div><p class="cap">Highlighted in blue is the real owner of this link: <b>${esc(reg)}</b>. The wavy part is just a prefix they chose.</p>`;
+ return{F,anat,host:reg};
+}
+function runURL(){
+ const r=analyzeURL($('#u').value),o=$('#uout');
+ if(!r){o.innerHTML='<p class="cap">Paste a link first.</p>';return}
+ if(r.err){o.innerHTML='<p class="cap">That doesn’t look like a valid link. Check for spaces or missing parts.</p>';return}
+ render(o,r.F,r.anat);
+}
+$('#ugo').onclick=runURL;$('#u').onkeydown=e=>{if(e.key==='Enter')runURL()};
+$$('[data-ex]').forEach(b=>b.onclick=()=>{$('#u').value=b.dataset.ex;runURL()});
+
+/* message analysis */
+const MR=[
+ {re:/\b(urgent|immediately|within \d+ ?(hours?|minutes?|hrs?)|today only|act now|last chance|final notice|expires?( today)?|asap)\b/i,w:2,t:'Pressure to act fast',d:'Scammers rush you so you skip checking. Real organisations rarely demand action within minutes.'},
+ {re:/(suspend|blocked|deactivat|terminate|locked|legal action|arrest|penalty|disconnect)/i,w:2,t:'Threat of losing something',d:'Fear is the main weapon here. A threat of blocking, arrest or penalty is meant to make you panic and comply.'},
+ {re:/(password|\bpin\b|\botp\b|cvv|card number|net ?banking|login details|verify your (account|identity)|\bkyc\b)/i,w:3,t:'Asks for secrets or verification',d:'Real companies never ask you to share passwords, PINs or OTPs by message. “KYC update” texts with links are a very common scam.'},
+ {re:/(gift ?cards?|wire transfer|processing fee|registration fee|bitcoin|crypto|upi (pin|id)|send (me )?(the )?codes?|advance payment)/i,w:3,t:'Unusual way of paying',d:'Gift cards, crypto and “fees to release your prize” are how scammers collect money that can’t be traced or reversed.'},
+ {re:/(congratulations|you(’|')?ve won|winner|lucky draw|prize|reward points|cashback|free (gift|iphone))/i,w:2,t:'Too-good-to-be-true offer',d:'Unexpected prizes are bait. If you didn’t enter, you didn’t win, and “claiming” it will cost you.'},
+ {re:/^\s*(dear (customer|user|sir|madam|client|member|account holder)|hello (user|customer))/im,w:1,t:'Generic greeting',d:'Banks and shops usually address you by name. A “Dear customer” opener suggests mass-sent text.'},
+ {re:/(open the attachment|attached (file|invoice)|\.(zip|exe|apk|scr)\b|install (this|the) app)/i,w:2,t:'Risky attachment or app',d:'Attachments and apps from unknown senders can carry malware or screen-sharing tools. Install apps only from the official store.'}
+];
+function runMsg(){
+ const t=$('#m').value.trim(),o=$('#mout');
+ if(!t){o.innerHTML='<p class="cap">Paste a message first.</p>';return}
+ const F=MR.filter(r=>r.re.test(t)).map(({w,t,d})=>({w,t,d}));
+ const urls=t.match(/(https?:\/\/[^\s<>"]+|\b[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|in|net|org|top|xyz|click|co|ly|live|support|zip)\/[^\s]*)/ig)||[];
+ let bad=0;
+ urls.slice(0,3).forEach(x=>{const a=analyzeURL(x.replace(/[.,)]+$/,''));if(a&&a.F){const s=a.F.reduce((c,f)=>c+f.w,0);if(s>=3){bad++;F.push({w:3,t:`Suspicious link: ${esc(a.host)}`,d:'The link in this message failed several checks. Paste it into “Check a link” to see exactly why.'})}}});
+ if(urls.length&&!bad)F.push({w:1,t:'Contains a link',d:'Links in unexpected messages deserve caution. Open the official app or type the website yourself instead.'});
+ render(o,F,'');
+}
+$('#mgo').onclick=runMsg;
+const MEX={1:'Dear customer, your SBI account will be blocked today. Update your KYC immediately: http://sbi-kyc-update.top/login',2:'Congratulations! You’ve won ₹25,00,000 in our lucky draw. Pay a processing fee of ₹5,000 to claim your prize within 2 hours.'};
+$$('[data-mex]').forEach(b=>b.onclick=()=>{$('#m').value=MEX[b.dataset.mex];runMsg()});
+
+/* quiz */
+const Q=[
+ {t:'SMS: “SBI: Your account will be blocked today. Update KYC now: http://sbi-kyc-update.top/login”',p:1,w:'Phishing. The link’s real owner is sbi-kyc-update.top, not SBI, and the message threatens a block with a deadline.'},
+ {t:'Email from accounts.google.com: “New sign-in on a Windows device. If this was you, you don’t need to do anything.”',p:0,w:'Likely legitimate. It asks for nothing, sets no deadline, and the sender’s domain is Google’s own. If unsure, open your account directly instead of using the email’s link.'},
+ {t:'WhatsApp: “Congratulations! You won ₹25,00,000. Pay ₹5,000 processing fee to claim.”',p:1,w:'Phishing. Real prizes never require you to pay first. The fee is the scam.'},
+ {t:'Link in an email: https://paypal.com.account-verify.co/signin',p:1,w:'Phishing. Read the domain from the right: it ends in account-verify.co. “paypal.com” is only a decoy prefix.'},
+ {t:'SMS: “Your OTP for ₹499 payment at Amazon is 482913. Do not share it with anyone.”',p:0,w:'Likely legitimate, if you were just paying. It delivers a code you asked for and tells you to keep it secret. It would be phishing if someone asked you to send it to them.'},
+ {t:'Message from “your boss”: “I’m in a meeting. Buy 5 gift cards of ₹10,000 and send me the codes. Urgent.”',p:1,w:'Phishing (impersonation). Urgency, secrecy and gift-card codes are the classic combo. Confirm by calling the person on a number you already have.'}
+];
+let qi=0,qs=0;
+function showQ(){
+ const b=$('#qbox');
+ if(qi>=Q.length){b.innerHTML=`<h3>You got ${qs} of ${Q.length}</h3><p class="cap">${qs>=5?'Sharp eyes. Keep verifying anyway.':'Review the “Stay safe” tab and try again.'}</p><button class="btn pri" id="qr">Play again</button>`;$('#qr').onclick=()=>{qi=0;qs=0;showQ()};return}
+ const q=Q[qi];
+ b.innerHTML=`<div class="score">Question ${qi+1} of ${Q.length}</div><div class="q">${esc(q.t)}</div><div class="row"><button class="btn" data-a="1">Phishing</button><button class="btn" data-a="0">Legitimate</button></div><div class="fb" id="fb" hidden></div>`;
+ $$('#qbox [data-a]').forEach(x=>x.onclick=()=>{
+  const ok=(+x.dataset.a)===q.p;if(ok)qs++;
+  $$('#qbox [data-a]').forEach(y=>y.disabled=true);
+  const f=$('#fb');f.hidden=false;
+  f.innerHTML=`<b>${ok?'Correct.':'Not quite.'}</b> ${esc(q.w)}<div class="row"><button class="btn pri" id="qn">${qi===Q.length-1?'See score':'Next'}</button></div>`;
+  $('#qn').onclick=()=>{qi++;showQ()};$('#qn').focus();
+ });
+}
+showQ();
+</script>
+</body>
+</html>
